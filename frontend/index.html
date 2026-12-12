@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0D9488" />
+  <meta name="description" content="Swasth-Vani — Offline-First Rural Healthcare Screening Assistant for Field Health Workers and PHC Doctors." />
+  <title>Swasth-Vani — Offline-First Rural Healthcare Screening</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Smart Top Navigation Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="11" fill="url(#navGrad)" />
+            <defs>
+              <linearGradient id="navGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0F766E" />
+                <stop offset="100%" stop-color="#0D9488" />
+              </linearGradient>
+            </defs>
+            <path d="M11 10v7a7 7 0 0 0 14 0v-7" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M9 10h4M23 10h4" stroke="#CCFBF1" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M18 24v3.5a6 6 0 0 0 12 0V22" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="30" cy="19" r="3" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5" />
+            <path d="M12.5 17.5h3l1.5-3 2 6 1.6-4 1.2 1H24" stroke="#99F6E4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1 class="brand-title">Swasth-Vani</h1>
+            <span class="sfic-pill">SFIC Prototype</span>
+          </div>
+          <p class="brand-subtitle" id="brandSubtitle">Offline-First Rural Healthcare Screening Assistant</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Live Network Status Pill -->
+        <div id="networkStatusPill" class="network-pill online" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="networkStatusText">Online • Auto-Sync Active</span>
+        </div>
+
+        <!-- Pending Sync Counter + Sync Now -->
+        <div class="sync-group">
+          <span id="pendingBadge" class="pending-badge zero" title="Records waiting in IndexedDB">
+            <span id="pendingCountText">0 Pending</span>
+          </span>
+          <button type="button" id="syncNowBtn" class="btn btn-sync" title="Sync queued local records to PHC server">
+            <svg class="btn-icon sync-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+            <span id="syncNowLabel">Sync Now</span>
+          </button>
+        </div>
+
+        <!-- Demo Offline Simulator Toggle -->
+        <label class="sim-toggle" for="simulateOfflineToggle" title="Toggle simulated offline mode for stage demonstration">
+          <input type="checkbox" id="simulateOfflineToggle" />
+          <span class="sim-switch" aria-hidden="true"></span>
+          <span class="sim-label" id="simOfflineLabel">Simulate Offline</span>
+        </label>
+
+        <!-- 1-Click Bilingual Toggle -->
+        <div class="lang-toggle" role="group" aria-label="Language switch">
+          <button type="button" id="langEnBtn" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" id="langHiBtn" class="lang-btn" data-lang="hi">हिंदी</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container main-shell">
+    <!-- Tab Navigation Bar -->
+    <div class="tab-bar-wrap">
+      <nav class="tab-bar" role="tablist" aria-label="Primary sections">
+        <button type="button" id="tabScreeningBtn" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panelScreening" data-tab="screening">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 12h6" />
+            <path d="M12 9v6" />
+            <rect x="4" y="3" width="16" height="18" rx="3" />
+          </svg>
+          <span id="tabScreeningLabel">Field Worker Screening</span>
+        </button>
+
+        <button type="button" id="tabDashboardBtn" class="tab-btn" role="tab" aria-selected="false" aria-controls="panelDashboard" data-tab="dashboard">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+          <span id="tabDashboardLabel">PHC Doctor Triage Dashboard</span>
+          <span id="navHighPriorityPill" class="tab-alert-pill hidden" title="High priority cases">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- TAB 1: Field Worker Screening Form -->
+    <section id="panelScreening" class="tab-panel active" role="tabpanel" aria-labelledby="tabScreeningBtn">
+      <div class="screening-grid">
+        <!-- Left Column: Screening Intake Form -->
+        <div class="card form-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="formTitle">Patient Screening Intake</h2>
+              <p class="card-subtitle" id="formSubtitle">Fast offline-ready field entry for ASHA &amp; ANM health workers</p>
+            </div>
+            <button type="button" id="clearFormBtn" class="btn btn-ghost btn-sm">
+              <span id="clearFormLabel">Clear</span>
+            </button>
+          </div>
+
+          <form id="screeningForm" novalidate>
+            <!-- Section: Patient Details -->
+            <div class="form-section">
+              <div class="section-label-row">
+                <h3 class="section-heading" id="patientDetailsHeading">Patient Details</h3>
+                <span class="required-hint" id="requiredHint">* Required fields</span>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="patientName" id="labelPatientName">Patient Name *</label>
+                <div class="input-with-action">
+                  <input
+                    type="text"
+                    id="patientName"
+                    name="patient_name"
+                    class="form-input"
+                    placeholder="e.g., Ramesh Kumar"
+                    autocomplete="off"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="voiceMicBtn"
+                    class="mic-btn"
+                    aria-label="Voice input for patient name"
+                    title="Dictate patient name"
+                  >
+                    <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                    </svg>
+                  </button>
+                </div>
+                <p id="voiceHint" class="field-hint">Tap mic to speak patient name (requires online voice support)</p>
+              </div>
+
+              <div class="two-col-row">
+                <div class="field-group">
+                  <label class="field-label" for="patientAge" id="labelAge">Age (Years) *</label>
+                  <input
+                    type="number"
+                    id="patientAge"
+                    name="age"
+                    class="form-input tabular-nums"
+                    min="0"
+                    max="125"
+                    placeholder="e.g., 45"
+                    required
+                  />
+                </div>
+
+                <div class="field-group">
+                  <span class="field-label" id="labelGender">Gender *</span>
+                  <div class="gender-pills" role="radiogroup" aria-labelledby="labelGender">
+                    <button type="button" class="gender-pill active" data-gender="Male" id="genderMaleBtn" aria-checked="true" role="radio">Male</button>
+                    <button type="button" class="gender-pill" data-gender="Female" id="genderFemaleBtn" aria-checked="false" role="radio">Female</button>
+                    <button type="button" class="gender-pill" data-gender="Other" id="genderOtherBtn" aria-checked="false" role="radio">Other</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="patientVillage" id="labelVillage">Village / Ward *</label>
+                <input
+                  type="text"
+                  id="patientVillage"
+                  name="village"
+                  class="form-input"
+                  list="villageSuggestions"
+                  placeholder="e.g., Rampur, Ward 4"
+                  autocomplete="off"
+                  required
+                />
+                <datalist id="villageSuggestions">
+                  <option value="Rampur"></option>
+                  <option value="Sundarpur"></option>
+                  <option value="Nayagaon - Ward 4"></option>
+                  <option value="Pipra Kalan"></option>
+                  <option value="Madhopur"></option>
+                  <option value="Bhimpur Block B"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <!-- Section: Vitals -->
+            <div class="form-section">
+              <div class="section-label-row">
+                <h3 class="section-heading" id="vitalsHeading">Clinical Vitals</h3>
+                <span class="normal-ref" id="vitalsRefHint">Normal: 98.6°F • SpO2 ≥95% • 120/80</span>
+              </div>
+
+              <div class="vitals-grid">
+                <div class="vital-box">
+                  <label class="field-label" for="vitalTemp" id="labelTemp">Temperature (°F) *</label>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="vitalTemp"
+                      name="temperature"
+                      class="form-input tabular-nums"
+                      step="0.1"
+                      min="85"
+                      max="115"
+                      placeholder="98.6"
+                      required
+                    />
+                    <span class="unit-tag">°F</span>
+                  </div>
+                  <span class="vital-range" id="tempRangeHint">High ≥ 101°F</span>
+                </div>
+
+                <div class="vital-box">
+                  <label class="field-label" for="vitalSpo2" id="labelSpo2">SpO2 (%) *</label>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="vitalSpo2"
+                      name="spo2"
+                      class="form-input tabular-nums"
+                      min="30"
+                      max="100"
+                      placeholder="98"
+                      required
+                    />
+                    <span class="unit-tag">%</span>
+                  </div>
+                  <span class="vital-range" id="spo2RangeHint">High &lt; 94%</span>
+                </div>
+
+                <div class="vital-box">
+                  <label class="field-label" for="vitalBp" id="labelBp">Blood Pressure *</label>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="text"
+                      id="vitalBp"
+                      name="bp"
+                      class="form-input tabular-nums"
+                      placeholder="120/80"
+                      maxlength="15"
+                      required
+                    />
+                    <span class="unit-tag">mmHg</span>
+                  </div>
+                  <span class="vital-range" id="bpRangeHint">e.g. 120/80</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section: Tap-Based Symptom Chips -->
+            <div class="form-section">
+              <div class="section-label-row">
+                <h3 class="section-heading" id="symptomsHeading">Observed Symptoms</h3>
+                <span class="normal-ref" id="symptomsHint">Tap all that apply</span>
+              </div>
+
+              <div class="symptom-chips-grid" id="symptomChipsContainer">
+                <button type="button" class="symptom-chip" data-symptom="Fever" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Fever</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Persistent Cough" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Persistent Cough</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Breathlessness" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Breathlessness</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Chest Pain" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Chest Pain</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Severe Fatigue" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Severe Fatigue</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Dizziness" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Dizziness</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="formErrorBanner" class="form-error hidden" role="alert"></div>
+
+            <div class="form-actions">
+              <button type="submit" id="submitScreeningBtn" class="btn btn-primary btn-lg btn-block">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span id="submitBtnLabel">Save Screening Record</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Column: Live Rule-Based Triage Preview + Recent Local Queue -->
+        <div class="screening-side-col">
+          <!-- Live Triage Preview Card -->
+          <div class="card triage-preview-card" id="triagePreviewCard">
+            <div class="card-header compact">
+              <div class="triage-title-wrap">
+                <h2 class="card-title" id="triagePreviewTitle">Live Rule-Based Triage Preview</h2>
+              </div>
+              <span class="rule-badge" id="ruleEngineTag">Rule-Based</span>
+            </div>
+
+            <div id="triageBanner" class="triage-banner normal">
+              <div class="triage-banner-top">
+                <span class="triage-pulse-icon" aria-hidden="true"></span>
+                <span id="triageLevelBadge" class="triage-level-text">NORMAL</span>
+              </div>
+              <p id="triageReasonText" class="triage-reason-text">
+                Enter vitals or tap symptoms to evaluate screening priority.
+              </p>
+            </div>
+
+            <div class="rule-matrix">
+              <div class="rule-row">
+                <span class="rule-dot high"></span>
+                <span class="rule-desc" id="ruleHighDesc"><strong>High Priority:</strong> Temp ≥ 101°F, SpO2 &lt; 94%, Chest Pain, or Breathlessness</span>
+              </div>
+              <div class="rule-row">
+                <span class="rule-dot moderate"></span>
+                <span class="rule-desc" id="ruleModerateDesc"><strong>Moderate:</strong> Temp 99.5–100.9°F or Persistent Cough + Severe Fatigue</span>
+              </div>
+              <div class="rule-row">
+                <span class="rule-dot normal"></span>
+                <span class="rule-desc" id="ruleNormalDesc"><strong>Normal:</strong> All screened vitals within standard range</span>
+              </div>
+            </div>
+
+            <div class="triage-disclaimer" role="note">
+              <svg class="disclaimer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <span id="triageDisclaimerText">Preliminary Screening Triage — Not a Medical Diagnosis</span>
+            </div>
+          </div>
+
+          <!-- Recent Local Queue Card -->
+          <div class="card local-queue-card">
+            <div class="card-header compact">
+              <div>
+                <h2 class="card-title" id="localQueueTitle">Recent Local Queue</h2>
+                <p class="card-subtitle" id="localQueueSubtitle">Stored safely in browser IndexedDB</p>
+              </div>
+              <span id="localQueueCount" class="count-pill tabular-nums">0</span>
+            </div>
+
+            <div id="recentQueueList" class="queue-list">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHC Doctor Triage Dashboard -->
+    <section id="panelDashboard" class="tab-panel" role="tabpanel" aria-labelledby="tabDashboardBtn" hidden>
+      <div class="dashboard-header-bar">
+        <div>
+          <h2 class="dash-title">PHC Doctor Triage Dashboard</h2>
+          <p class="dash-subtitle">Primary Health Centre monitoring • Offline-resilient SQLite + IndexedDB view</p>
+        </div>
+
+        <div class="dash-actions">
+          <button type="button" id="loadDemoBtn" class="btn btn-outline">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            <span>Load Demo Data</span>
+          </button>
+
+          <button type="button" id="exportCsvBtn" class="btn btn-primary">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Export CSV Report</span>
+          </button>
+
+          <button type="button" id="resetDemoBtn" class="btn btn-ghost-danger" title="Clear demo data from backend SQLite and local IndexedDB">
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bento KPI Grid -->
+      <div class="kpi-grid">
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Patients Screened</span>
+            <span class="kpi-icon-wrap teal">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiTotal">0</div>
+          <p class="kpi-meta" id="kpiTotalMeta">Across PHC &amp; local devices</p>
+        </article>
+
+        <article class="kpi-card kpi-high" id="kpiHighCard">
+          <div class="kpi-top">
+            <span class="kpi-label">High Priority Cases</span>
+            <span class="kpi-icon-wrap crimson">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiHigh">0</div>
+          <p class="kpi-meta" id="kpiHighMeta">Requires immediate PHC review</p>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Synced Records</span>
+            <span class="kpi-icon-wrap emerald">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                <polyline points="22 4 12 14.01 9 11.01" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiSynced">0</div>
+          <p class="kpi-meta" id="kpiSyncedMeta">Confirmed in FastAPI SQLite</p>
+        </article>
+
+        <article class="kpi-card" id="kpiPendingCard">
+          <div class="kpi-top">
+            <span class="kpi-label">Pending Local Queue</span>
+            <span class="kpi-icon-wrap amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+          </div>
+          <div class="kpi-value tabular-nums" id="kpiPending">0</div>
+          <p class="kpi-meta" id="kpiPendingMeta">Waiting for connectivity</p>
+        </article>
+      </div>
+
+      <!-- Analytics Bento Row -->
+      <div class="analytics-grid">
+        <!-- Offline Inline SVG Triage Breakdown Chart -->
+        <div class="card chart-card">
+          <div class="card-header compact">
+            <div>
+              <h3 class="card-title">Triage Priority Breakdown</h3>
+              <p class="card-subtitle">Real-time inline SVG distribution (100% offline capable)</p>
+            </div>
+            <span class="rule-badge">Preliminary Triage</span>
+          </div>
+
+          <div class="chart-body">
+            <div class="donut-wrap">
+              <svg id="triageDonutSvg" class="donut-svg" viewBox="0 0 180 180" role="img" aria-label="Triage breakdown donut chart">
+                <circle class="donut-track" cx="90" cy="90" r="68" fill="none" stroke-width="20" />
+                <g id="donutSegments"></g>
+              </svg>
+              <div class="donut-center">
+                <span class="donut-total tabular-nums" id="donutTotalNum">0</span>
+                <span class="donut-caption">Screened</span>
+              </div>
+            </div>
+
+            <div class="chart-legend" id="chartLegend">
+              <div class="legend-item">
+                <div class="legend-top">
+                  <span class="legend-label"><span class="legend-dot high"></span>High Priority</span>
+                  <span class="legend-val tabular-nums" id="legendHighVal">0 (0%)</span>
+                </div>
+                <div class="legend-bar"><div class="legend-fill high" id="barHigh" style="width: 0%"></div></div>
+              </div>
+
+              <div class="legend-item">
+                <div class="legend-top">
+                  <span class="legend-label"><span class="legend-dot moderate"></span>Moderate</span>
+                  <span class="legend-val tabular-nums" id="legendModerateVal">0 (0%)</span>
+                </div>
+                <div class="legend-bar"><div class="legend-fill moderate" id="barModerate" style="width: 0%"></div></div>
+              </div>
+
+              <div class="legend-item">
+                <div class="legend-top">
+                  <span class="legend-label"><span class="legend-dot normal"></span>Normal</span>
+                  <span class="legend-val tabular-nums" id="legendNormalVal">0 (0%)</span>
+                </div>
+                <div class="legend-bar"><div class="legend-fill normal" id="barNormal" style="width: 0%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sync & Screening Overview Card -->
+        <div class="card sync-overview-card">
+          <div class="card-header compact">
+            <div>
+              <h3 class="card-title">PHC Sync &amp; Clinical Notes</h3>
+              <p class="card-subtitle">Idempotent deduplication via client UUIDs</p>
+            </div>
+          </div>
+
+          <div class="status-metrics-list">
+            <div class="status-metric-row">
+              <span class="metric-key">Backend API Connection</span>
+              <span class="metric-val" id="dashApiStatus">Checking...</span>
+            </div>
+            <div class="status-metric-row">
+              <span class="metric-key">Last Synced</span>
+              <span class="metric-val tabular-nums" id="dashLastSynced">Never</span>
+            </div>
+            <div class="status-metric-row">
+              <span class="metric-key">High-Priority Share</span>
+              <span class="metric-val tabular-nums" id="dashHighShare">0%</span>
+            </div>
+            <div class="status-metric-row">
+              <span class="metric-key">Offline Storage Engine</span>
+              <span class="metric-val">IndexedDB + Service Worker</span>
+            </div>
+          </div>
+
+          <div class="triage-disclaimer compact" role="note">
+            <svg class="disclaimer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>Preliminary Screening Triage — Not a Medical Diagnosis</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filterable Patient Table Card -->
+      <div class="card table-card">
+        <div class="table-toolbar">
+          <div class="filter-pills" role="group" aria-label="Filter patients by triage level">
+            <button type="button" class="filter-pill active" data-filter="ALL">All <span class="pill-count tabular-nums" id="countAll">0</span></button>
+            <button type="button" class="filter-pill high" data-filter="HIGH PRIORITY">High Priority <span class="pill-count tabular-nums" id="countHigh">0</span></button>
+            <button type="button" class="filter-pill moderate" data-filter="MODERATE">Moderate <span class="pill-count tabular-nums" id="countModerate">0</span></button>
+            <button type="button" class="filter-pill normal" data-filter="NORMAL">Normal <span class="pill-count tabular-nums" id="countNormal">0</span></button>
+          </div>
+
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="dashboardSearch" class="search-input" placeholder="Search patient name or village..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="records-table">
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Village / Ward</th>
+                <th>Vitals</th>
+                <th>Symptoms</th>
+                <th>Triage Level</th>
+                <th>Sync Status</th>
+                <th>Screened At</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardTableBody">
+              <!-- Rendered dynamically by app.js -->
+            </tbody>
+          </table>
+
+          <div id="dashboardEmptyState" class="empty-state hidden">
+            <svg class="empty-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="12" y="8" width="40" height="48" rx="6" />
+              <path d="M22 22h20M22 32h14M22 42h10" stroke-linecap="round" />
+              <circle cx="46" cy="46" r="10" fill="#F0FDFA" stroke="#0D9488" />
+              <path d="M46 42v8M42 46h8" stroke="#0D9488" stroke-linecap="round" />
+            </svg>
+            <h3>No screening records match this view</h3>
+            <p>Submit a patient on the Field Screening tab or load 4 realistic rural demo cases to inspect triage analytics.</p>
+            <button type="button" id="emptyLoadDemoBtn" class="btn btn-outline">Load 4 Demo Cases</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

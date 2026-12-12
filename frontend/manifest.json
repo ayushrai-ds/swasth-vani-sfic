@@ -1,0 +1,19 @@
+{
+  "name": "Swasth-Vani — Offline Rural Healthcare Screening",
+  "short_name": "Swasth-Vani",
+  "description": "Offline-first rural healthcare screening assistant with IndexedDB queuing and rule-based PHC triage sync.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0D9488",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
