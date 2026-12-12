@@ -1,0 +1,15 @@
+# Python & Virtual Environment
+backend/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local SQLite Runtime Database
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
