@@ -8,6 +8,18 @@ Swasth-Vani empowers rural ASHA/ANM health workers to screen patients with **zer
 
 ---
 
+## Screening Protocols & Clinical Guardrails
+
+- **Core Clinical Vitals:** Temperature (°F), SpO2 (%), Blood Pressure (systolic/diastolic crisis & hypotension checks), and Pulse Rate (bpm).
+- **Targeted Rural Screening Tests (Optional):**
+  - **Blood Glucose (Glucometer):** Random (RBS) or Fasting (FBS) thresholds for hypoglycemia (`<60 mg/dL`) and severe hyperglycemia (`≥300 mg/dL`).
+  - **Anemia / Hemoglobin (Anemia Mukt Bharat):** Hemoglobin (`g/dL`, severe `<7.0`, moderate `<11.0`) + clinical pallor toggle.
+  - **Vector-Borne Rapid Kits:** Malaria RDT & Dengue RDT (`N/A` | `Negative` | `Positive`).
+  - **Respiratory & Maternal (ANC):** Respiratory rate (`≥28/min`) + Pregnancy (ANC) pre-eclampsia danger-sign screening (`BP ≥140/90`, headache/blurred vision, pedal edema).
+- **PHC Doctor Clinical Drawer:** Inspect any patient's full test panel, add medical officer notes, mark **Reviewed** or **Referred to CHC** (`PATCH /api/records/{record_id}/review`), or print a clean screening slip.
+
+---
+
 ## Architecture & Zero-Failure Stack
 
 - **Frontend (Zero External CDNs):** Pure HTML5, CSS3 (Grid/Flexbox + system/Devanagari typography), Vanilla ES6+, **IndexedDB** (`frontend/db.js`), **Service Worker** (`frontend/sw.js`), **Web App Manifest** (`frontend/manifest.json`), and pure inline SVG icons & charts.

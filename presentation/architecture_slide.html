@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Swasth-Vani — System Architecture Slide (16:9)</title>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-white: #FFFFFF;
+      --teal: #0D9488;
+      --teal-dark: #0F766E;
+      --emerald: #10B981;
+      --slate: #1E293B;
+      --slate-muted: #475569;
+      --border: #E2E8F0;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg-stage);
+      color: var(--slate);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 24px 32px;
+      gap: 16px;
+    }
+
+    /* Top Control Toolbar (hidden in Screenshot Mode) */
+    .toolbar {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .toolbar-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-badge {
+      background: #F0FDFA;
+      color: var(--teal-dark);
+      border: 1px solid #99F6E4;
+      border-radius: 9999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .toolbar-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--slate);
+    }
+
+    .toolbar-sub {
+      font-size: 0.8rem;
+      color: var(--slate-muted);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-dark);
+    }
+
+    .btn-secondary {
+      background: #ECFDF5;
+      color: #065F46;
+      border-color: #A7F3D0;
+    }
+
+    .btn-secondary:hover {
+      background: #D1FAE5;
+    }
+
+    .btn-outline {
+      background: var(--bg-white);
+      color: var(--slate);
+      border-color: #CBD5E1;
+    }
+
+    .btn-outline:hover {
+      background: #F8FAFC;
+      border-color: var(--teal);
+      color: var(--teal-dark);
+    }
+
+    /* 16:9 Slide Container */
+    .slide-stage {
+      width: 100%;
+      max-width: 1280px;
+      aspect-ratio: 16 / 9;
+      background: #FFFFFF;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 45px -12px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Screenshot Mode: pure white 16:9 full-viewport presentation */
+    body.screenshot-mode {
+      padding: 0;
+      gap: 0;
+      background: #FFFFFF;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    body.screenshot-mode .toolbar {
+      display: none;
+    }
+
+    body.screenshot-mode .slide-stage {
+      max-width: min(100vw, calc(100vh * 16 / 9));
+      max-height: 100vh;
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .exit-shot-pill {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 9999px;
+      background: rgba(30, 41, 59, 0.88);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    body.screenshot-mode .exit-shot-pill {
+      display: inline-flex;
+    }
+
+    body.screenshot-mode.show-exit-hint .exit-shot-pill,
+    body.screenshot-mode .exit-shot-pill:hover,
+    body.screenshot-mode .exit-shot-pill:focus-visible {
+      opacity: 1;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: var(--slate);
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border-left: 4px solid var(--emerald);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media print {
+      @page {
+        size: 16in 9in;
+        margin: 0;
+      }
+      body {
+        padding: 0;
+        background: #FFFFFF;
+      }
+      .toolbar,
+      .exit-shot-pill,
+      .toast {
+        display: none !important;
+      }
+      .slide-stage {
+        max-width: 100%;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Export & Presentation Toolbar -->
+  <div class="toolbar" id="toolbar">
+    <div class="toolbar-info">
+      <span class="toolbar-badge">Slide 5 • 16:9 Export</span>
+      <span class="toolbar-title">Swasth-Vani System Architecture</span>
+      <span class="toolbar-sub">Pure inline SVG • Zero external CDNs</span>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" id="downloadPngBtn" class="btn btn-primary" title="Export crisp 3200x1800 PNG for Canva">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Download PNG (2x HD)</span>
+      </button>
+
+      <button type="button" id="downloadSvgBtn" class="btn btn-secondary" title="Export editable SVG vector for Canva">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 17 12 22 22 17" />
+          <polyline points="2 12 12 17 22 12" />
+        </svg>
+        <span>Download SVG</span>
+      </button>
+
+      <button type="button" id="screenshotModeBtn" class="btn btn-outline" title="Hide toolbar for clean fullscreen screenshot (Esc to exit)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span>Screenshot Mode</span>
+      </button>
+    </div>
+  </div>
+
+  <button type="button" id="exitShotBtn" class="exit-shot-pill">Exit Screenshot Mode (Esc)</button>
+
+  <!-- Crisp 16:9 Pure White Architecture Canvas -->
+  <main class="slide-stage">
+    <svg
+      id="architectureSvg"
+      class="slide-svg"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 1600 900"
+      role="img"
+      aria-label="Swasth-Vani Offline-First System Architecture Diagram"
+    >
+      <defs>
+        <style>
+          .svg-font {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif;
+          }
+          .flow-dash {
+            stroke-dasharray: 9 7;
+            animation: flowForward 1.15s linear infinite;
+          }
+          .pulse-dot {
+            animation: statusPulse 2.2s ease-in-out infinite;
+          }
+          @keyframes flowForward {
+            from { stroke-dashoffset: 32; }
+            to { stroke-dashoffset: 0; }
+          }
+          @keyframes statusPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+          }
+        </style>
+
+        <!-- Clean Shadows -->
+        <filter id="cardShadow" x="-6%" y="-6%" width="112%" height="116%">
+          <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.06" />
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.04" />
+        </filter>
+
+        <filter id="pillShadow" x="-10%" y="-15%" width="120%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.06" />
+        </filter>
+
+        <!-- Gradients -->
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#0F766E" />
+          <stop offset="100%" stop-color="#0D9488" />
+        </linearGradient>
+
+        <linearGradient id="tealEmeraldGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0D9488" />
+          <stop offset="100%" stop-color="#10B981" />
+        </linearGradient>
+
+        <linearGradient id="slateTealGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#1E293B" />
+          <stop offset="100%" stop-color="#0D9488" />
+        </linearGradient>
+
+        <!-- Clip paths for clean top card accent bars -->
+        <clipPath id="clipCard1"><rect x="64" y="236" width="314" height="424" rx="20" /></clipPath>
+        <clipPath id="clipCard2"><rect x="450" y="236" width="314" height="424" rx="20" /></clipPath>
+        <clipPath id="clipCard3"><rect x="836" y="236" width="314" height="424" rx="20" /></clipPath>
+        <clipPath id="clipCard4"><rect x="1222" y="236" width="314" height="424" rx="20" /></clipPath>
+      </defs>
+
+      <!-- Pure White 16:9 Slide Background -->
+      <rect width="1600" height="900" fill="#FFFFFF" />
+
+      <!-- Subtle decorative corner grid dots (ultra-light Slate) -->
+      <g fill="#E2E8F0" opacity="0.55">
+        <circle cx="1488" cy="48" r="2" /><circle cx="1508" cy="48" r="2" /><circle cx="1528" cy="48" r="2" />
+        <circle cx="1488" cy="68" r="2" /><circle cx="1508" cy="68" r="2" /><circle cx="1528" cy="68" r="2" />
+        <circle cx="1488" cy="88" r="2" /><circle cx="1508" cy="88" r="2" /><circle cx="1528" cy="88" r="2" />
+      </g>
+
+      <!-- ==================== SLIDE HEADER ==================== -->
+      <!-- App Icon Logo -->
+      <g transform="translate(64, 54)">
+        <rect width="64" height="64" rx="16" fill="url(#logoGrad)" filter="url(#pillShadow)" />
+        <path d="M18 16v11a11 11 0 0 0 22 0V16" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M15 16h6M37 16h6" fill="none" stroke="#CCFBF1" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M29 38v5.5a9.5 9.5 0 0 0 19 0V34.5" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" />
+        <circle cx="48" cy="30" r="4.8" fill="#10B981" stroke="#FFFFFF" stroke-width="2.2" />
+        <path d="M20.5 27.5h4.5l2.2-4.5 3 9 2.4-6 1.8 1.5H38" fill="none" stroke="#99F6E4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+
+      <!-- Eyebrow Tag -->
+      <rect x="148" y="48" width="388" height="28" rx="14" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2" />
+      <circle cx="166" cy="62" r="4.5" fill="#0D9488" />
+      <text x="180" y="66.5" class="svg-font" font-size="12" font-weight="800" letter-spacing="1.2" fill="#0F766E">SYSTEM ARCHITECTURE • SFIC PROTOTYPE</text>
+
+      <!-- Main Slide Title & Subtitle -->
+      <text x="148" y="114" class="svg-font" font-size="36" font-weight="800" letter-spacing="-0.8" fill="#1E293B">
+        Swasth-Vani — Offline-First Sync Pipeline
+      </text>
+      <text x="148" y="146" class="svg-font" font-size="18" font-weight="500" fill="#475569">
+        Zero-connectivity rural screening capture with automatic idempotent sync to the Primary Health Centre
+      </text>
+
+      <!-- Top-Right Architecture Highlight Pills -->
+      <g transform="translate(1110, 108)">
+        <rect x="0" y="0" width="196" height="36" rx="18" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.2" />
+        <circle cx="20" cy="18" r="5" fill="#0D9488" />
+        <text x="34" y="22.5" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Zero External CDNs</text>
+
+        <rect x="210" y="0" width="216" height="36" rx="18" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2" />
+        <circle class="pulse-dot" cx="230" cy="18" r="5" fill="#10B981" />
+        <text x="244" y="22.5" class="svg-font" font-size="13.5" font-weight="700" fill="#065F46">Works at 0% Network</text>
+      </g>
+
+      <!-- Crisp Header Divider -->
+      <line x1="64" y1="184" x2="1536" y2="184" stroke="#E2E8F0" stroke-width="1.5" />
+
+      <!-- ==================== CONNECTING ANIMATED ARROWS ==================== -->
+      <!-- Arrow 1: Card 1 -> Card 2 (x: 378 to 450, center y: 448) -->
+      <g>
+        <rect x="382" y="400" width="64" height="24" rx="12" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1.2" />
+        <text x="414" y="416" text-anchor="middle" class="svg-font" font-size="11" font-weight="800" fill="#0F766E">QUEUE</text>
+        <line x1="380" y1="448" x2="438" y2="448" stroke="#CBD5E1" stroke-width="3.5" stroke-linecap="round" />
+        <line class="flow-dash" x1="380" y1="448" x2="438" y2="448" stroke="#0D9488" stroke-width="3.5" stroke-linecap="round" />
+        <polygon points="434,439 449,448 434,457" fill="#0D9488" />
+      </g>
+
+      <!-- Arrow 2: Card 2 -> Card 3 (x: 764 to 836, center y: 448) -->
+      <g>
+        <rect x="768" y="400" width="64" height="24" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2" />
+        <text x="800" y="416" text-anchor="middle" class="svg-font" font-size="11" font-weight="800" fill="#1E293B">WATCH</text>
+        <line x1="766" y1="448" x2="824" y2="448" stroke="#CBD5E1" stroke-width="3.5" stroke-linecap="round" />
+        <line class="flow-dash" x1="766" y1="448" x2="824" y2="448" stroke="url(#slateTealGrad)" stroke-width="3.5" stroke-linecap="round" />
+        <polygon points="820,439 835,448 820,457" fill="#0D9488" />
+      </g>
+
+      <!-- Arrow 3: Card 3 -> Card 4 (x: 1150 to 1222, center y: 448) -->
+      <g>
+        <rect x="1152" y="400" width="68" height="24" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2" />
+        <text x="1186" y="416" text-anchor="middle" class="svg-font" font-size="11" font-weight="800" fill="#065F46">SYNC</text>
+        <line x1="1152" y1="448" x2="1210" y2="448" stroke="#CBD5E1" stroke-width="3.5" stroke-linecap="round" />
+        <line class="flow-dash" x1="1152" y1="448" x2="1210" y2="448" stroke="url(#tealEmeraldGrad)" stroke-width="3.5" stroke-linecap="round" />
+        <polygon points="1206,439 1221,448 1206,457" fill="#10B981" />
+      </g>
+
+      <!-- ==================== CARD 1: FIELD WORKER PWA ==================== -->
+      <g filter="url(#cardShadow)">
+        <rect x="64" y="236" width="314" height="424" rx="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+      </g>
+      <g clip-path="url(#clipCard1)">
+        <rect x="64" y="236" width="314" height="7" fill="#0D9488" />
+      </g>
+
+      <!-- Step Pill + Icon -->
+      <rect x="86" y="262" width="44" height="24" rx="12" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1" />
+      <text x="108" y="278.5" text-anchor="middle" class="svg-font" font-size="12" font-weight="800" fill="#0F766E">01</text>
+
+      <rect x="306" y="258" width="50" height="50" rx="14" fill="#F0FDFA" stroke="#CCFBF1" stroke-width="1.2" />
+      <g transform="translate(317, 269)" fill="none" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="2" width="20" height="24" rx="3" />
+        <path d="M10 10h8M14 6v8" />
+        <path d="M9 20h10" />
+      </g>
+
+      <text x="86" y="344" class="svg-font" font-size="22" font-weight="800" fill="#1E293B">Field Worker PWA</text>
+      <text x="86" y="368" class="svg-font" font-size="13.5" font-weight="700" fill="#0D9488">Edge Screening Interface</text>
+
+      <!-- Feature Stack -->
+      <g transform="translate(84, 392)">
+        <rect width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="23" r="5" fill="#0D9488" />
+        <text x="34" y="27" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Bilingual EN / हिंदी Form</text>
+        <text x="34" y="47" class="svg-font" font-size="12" font-weight="500" fill="#475569">1-click labels, vitals &amp; symptom chips</text>
+
+        <rect y="74" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="97" r="5" fill="#0D9488" />
+        <text x="34" y="101" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Voice Input (Web Speech)</text>
+        <text x="34" y="121" class="svg-font" font-size="12" font-weight="500" fill="#475569">Hands-free capture; safe offline fallback</text>
+
+        <rect y="148" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="171" r="5" fill="#10B981" />
+        <text x="34" y="175" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Rule-Based Triage Preview</text>
+        <text x="34" y="195" class="svg-font" font-size="12" font-weight="500" fill="#475569">Instant High / Moderate / Normal tag</text>
+      </g>
+
+      <rect x="84" y="618" width="274" height="26" rx="8" fill="#F0FDFA" />
+      <text x="221" y="635" text-anchor="middle" class="svg-font" font-size="11.5" font-weight="700" fill="#0F766E">HTML5 • CSS3 • Vanilla ES6+ • Zero CDN</text>
+
+      <!-- ==================== CARD 2: LOCAL INDEXEDDB ==================== -->
+      <g filter="url(#cardShadow)">
+        <rect x="450" y="236" width="314" height="424" rx="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+      </g>
+      <g clip-path="url(#clipCard2)">
+        <rect x="450" y="236" width="314" height="7" fill="#1E293B" />
+      </g>
+
+      <rect x="472" y="262" width="44" height="24" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1" />
+      <text x="494" y="278.5" text-anchor="middle" class="svg-font" font-size="12" font-weight="800" fill="#1E293B">02</text>
+
+      <rect x="692" y="258" width="50" height="50" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2" />
+      <g transform="translate(703, 269)" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <ellipse cx="14" cy="6" rx="10" ry="4" />
+        <path d="M4 6v8c0 2.2 4.5 4 10 4s10-1.8 10-4V6" />
+        <path d="M4 14v7c0 2.2 4.5 4 10 4s10-1.8 10-4v-7" />
+      </g>
+
+      <text x="472" y="344" class="svg-font" font-size="22" font-weight="800" fill="#1E293B">Local IndexedDB</text>
+      <text x="472" y="368" class="svg-font" font-size="13.5" font-weight="700" fill="#475569">Zero-Loss Offline Queue</text>
+
+      <g transform="translate(470, 392)">
+        <rect width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="23" r="5" fill="#1E293B" />
+        <text x="34" y="27" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">UUID Record Queue</text>
+        <text x="34" y="47" class="svg-font" font-size="12" font-weight="500" fill="#475569">Unique client keyPath prevents collisions</text>
+
+        <rect y="74" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="97" r="5" fill="#10B981" />
+        <text x="34" y="101" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Works at 0% Network</text>
+        <text x="34" y="121" class="svg-font" font-size="12" font-weight="500" fill="#475569">Saves reliably in browser even offline</text>
+
+        <rect y="148" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="171" r="5" fill="#0D9488" />
+        <text x="34" y="175" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Live Sync Status Tracking</text>
+        <text x="34" y="195" class="svg-font" font-size="12" font-weight="500" fill="#475569">Pending Sync flips to Synced on push</text>
+      </g>
+
+      <rect x="470" y="618" width="274" height="26" rx="8" fill="#F1F5F9" />
+      <text x="607" y="635" text-anchor="middle" class="svg-font" font-size="11.5" font-weight="700" fill="#1E293B">db.js • swasth_vani_db • Persistent</text>
+
+      <!-- ==================== CARD 3: SERVICE WORKER ==================== -->
+      <g filter="url(#cardShadow)">
+        <rect x="836" y="236" width="314" height="424" rx="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+      </g>
+      <g clip-path="url(#clipCard3)">
+        <rect x="836" y="236" width="314" height="7" fill="url(#tealEmeraldGrad)" />
+      </g>
+
+      <rect x="858" y="262" width="44" height="24" rx="12" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1" />
+      <text x="880" y="278.5" text-anchor="middle" class="svg-font" font-size="12" font-weight="800" fill="#0F766E">03</text>
+
+      <rect x="1078" y="258" width="50" height="50" rx="14" fill="#F0FDFA" stroke="#CCFBF1" stroke-width="1.2" />
+      <g transform="translate(1089, 269)" fill="none" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 12a9 9 0 0 0-9-9c-3.2 0-6 1.6-7.6 4.1L4 10" />
+        <path d="M4 5v5h5" />
+        <path d="M5 16a9 9 0 0 0 9 9c3.2 0 6-1.6 7.6-4.1L24 18" />
+        <path d="M19 18h5v5" />
+      </g>
+
+      <text x="858" y="344" class="svg-font" font-size="22" font-weight="800" fill="#1E293B">Service Worker</text>
+      <text x="858" y="368" class="svg-font" font-size="13.5" font-weight="700" fill="#0D9488">Offline Cache &amp; Sync Bridge</text>
+
+      <g transform="translate(856, 392)">
+        <rect width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="23" r="5" fill="#0D9488" />
+        <text x="34" y="27" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Detects Network State</text>
+        <text x="34" y="47" class="svg-font" font-size="12" font-weight="500" fill="#475569">Monitors online/offline &amp; Demo switch</text>
+
+        <rect y="74" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="97" r="5" fill="#10B981" />
+        <text x="34" y="101" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Auto Background Sync</text>
+        <text x="34" y="121" class="svg-font" font-size="12" font-weight="500" fill="#475569">Batches pending records on reconnect</text>
+
+        <rect y="148" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="171" r="5" fill="#0D9488" />
+        <text x="34" y="175" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">App-Shell Local Cache</text>
+        <text x="34" y="195" class="svg-font" font-size="12" font-weight="500" fill="#475569">Serves HTML/CSS/JS/SVG instantaneously</text>
+      </g>
+
+      <rect x="856" y="618" width="274" height="26" rx="8" fill="#F0FDFA" />
+      <text x="993" y="635" text-anchor="middle" class="svg-font" font-size="11.5" font-weight="700" fill="#0F766E">sw.js • Cache-First Shell • PWA Ready</text>
+
+      <!-- ==================== CARD 4: FASTAPI + SQLITE ==================== -->
+      <g filter="url(#cardShadow)">
+        <rect x="1222" y="236" width="314" height="424" rx="20" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" />
+      </g>
+      <g clip-path="url(#clipCard4)">
+        <rect x="1222" y="236" width="314" height="7" fill="#10B981" />
+      </g>
+
+      <rect x="1244" y="262" width="44" height="24" rx="12" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1" />
+      <text x="1266" y="278.5" text-anchor="middle" class="svg-font" font-size="12" font-weight="800" fill="#065F46">04</text>
+
+      <rect x="1464" y="258" width="50" height="50" rx="14" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.2" />
+      <g transform="translate(1475, 269)" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="3" width="24" height="9" rx="2" />
+        <rect x="2" y="16" width="24" height="9" rx="2" />
+        <circle cx="7" cy="7.5" r="1" fill="#10B981" />
+        <circle cx="7" cy="20.5" r="1" fill="#10B981" />
+        <path d="M16 7.5h5M16 20.5h5" />
+      </g>
+
+      <text x="1244" y="344" class="svg-font" font-size="22" font-weight="800" fill="#1E293B">FastAPI + SQLite</text>
+      <text x="1244" y="368" class="svg-font" font-size="13.5" font-weight="700" fill="#10B981">PHC Central Sync Hub</text>
+
+      <g transform="translate(1242, 392)">
+        <rect width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="23" r="5" fill="#10B981" />
+        <text x="34" y="27" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">Idempotent Storage</text>
+        <text x="34" y="47" class="svg-font" font-size="12" font-weight="500" fill="#475569">INSERT OR IGNORE ignores retry dupes</text>
+
+        <rect y="74" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="97" r="5" fill="#0D9488" />
+        <text x="34" y="101" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">PHC Doctor Dashboard</text>
+        <text x="34" y="121" class="svg-font" font-size="12" font-weight="500" fill="#475569">KPIs, offline SVG Donut &amp; search/filters</text>
+
+        <rect y="148" width="274" height="62" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1" />
+        <circle cx="20" cy="171" r="5" fill="#10B981" />
+        <text x="34" y="175" class="svg-font" font-size="13.5" font-weight="700" fill="#1E293B">1-Click CSV Export</text>
+        <text x="34" y="195" class="svg-font" font-size="12" font-weight="500" fill="#475569">Downloads synced PHC case reports</text>
+      </g>
+
+      <rect x="1242" y="618" width="274" height="26" rx="8" fill="#ECFDF5" />
+      <text x="1379" y="635" text-anchor="middle" class="svg-font" font-size="11.5" font-weight="700" fill="#065F46">POST /api/sync • GET /api/records</text>
+
+      <!-- ==================== BOTTOM ARCHITECTURAL PILLARS ==================== -->
+      <rect x="64" y="704" width="1472" height="122" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5" />
+
+      <!-- Pillar 1 -->
+      <circle cx="96" cy="738" r="6" fill="#0D9488" />
+      <text x="112" y="743" class="svg-font" font-size="15" font-weight="800" fill="#1E293B">Offline-First Edge Reliability</text>
+      <text x="112" y="768" class="svg-font" font-size="13" font-weight="500" fill="#475569">Zero external CDNs or login walls; ASHA workers screen</text>
+      <text x="112" y="788" class="svg-font" font-size="13" font-weight="500" fill="#475569">patients seamlessly even in 0% connectivity villages.</text>
+
+      <line x1="556" y1="726" x2="556" y2="804" stroke="#E2E8F0" stroke-width="1.5" />
+
+      <!-- Pillar 2 -->
+      <circle cx="588" cy="738" r="6" fill="#10B981" />
+      <text x="604" y="743" class="svg-font" font-size="15" font-weight="800" fill="#1E293B">Zero-Duplicate Idempotent Sync</text>
+      <text x="604" y="768" class="svg-font" font-size="13" font-weight="500" fill="#475569">Client-side UUIDs + SQLite INSERT OR IGNORE ensure</text>
+      <text x="604" y="788" class="svg-font" font-size="13" font-weight="500" fill="#475569">network drops or retries never duplicate patient records.</text>
+
+      <line x1="1048" y1="726" x2="1048" y2="804" stroke="#E2E8F0" stroke-width="1.5" />
+
+      <!-- Pillar 3 -->
+      <circle cx="1080" cy="738" r="6" fill="#1E293B" />
+      <text x="1096" y="743" class="svg-font" font-size="15" font-weight="800" fill="#1E293B">Transparent Rule-Based Triage</text>
+      <text x="1096" y="768" class="svg-font" font-size="13" font-weight="500" fill="#475569">Deterministic vitals &amp; symptom scoring clearly marked:</text>
+      <text x="1096" y="788" class="svg-font" font-size="13" font-weight="700" fill="#0F766E">Preliminary Screening Triage — Not a Medical Diagnosis.</text>
+
+      <!-- Subtle Slide Footer -->
+      <text x="64" y="864" class="svg-font" font-size="12.5" font-weight="600" fill="#64748B">
+        Swasth-Vani • Offline-First Rural Healthcare Screening Assistant
+      </text>
+      <text x="1536" y="864" text-anchor="end" class="svg-font" font-size="12.5" font-weight="600" fill="#64748B">
+        Seva First Innovation Challenge (SFIC) • Slide 5 Architecture
+      </text>
+    </svg>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const svgEl = document.getElementById('architectureSvg');
+      const downloadPngBtn = document.getElementById('downloadPngBtn');
+      const downloadSvgBtn = document.getElementById('downloadSvgBtn');
+      const screenshotModeBtn = document.getElementById('screenshotModeBtn');
+      const exitShotBtn = document.getElementById('exitShotBtn');
+      const toastEl = document.getElementById('toast');
+
+      let toastTimer = null;
+      let hintTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('visible');
+        }, 3000);
+      }
+
+      function serializeSvg() {
+        const serializer = new XMLSerializer();
+        let source = serializer.serializeToString(svgEl);
+        if (!source.includes('xmlns="http://www.w3.org/2000/svg"')) {
+          source = source.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+        return source;
+      }
+
+      function downloadPng() {
+        const svgString = serializeSvg();
+        const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = function () {
+          // Export crisp 2x 16:9 HD PNG (3200x1800) for Canva slides
+          const canvas = document.createElement('canvas');
+          canvas.width = 3200;
+          canvas.height = 1800;
+          const ctx = canvas.getContext('2d');
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob(
+            (pngBlob) => {
+              if (!pngBlob) {
+                showToast('Could not generate PNG image.');
+                return;
+              }
+              const pngUrl = URL.createObjectURL(pngBlob);
+              const link = document.createElement('a');
+              link.href = pngUrl;
+              link.download = 'swasth-vani-architecture-slide-16x9.png';
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              URL.revokeObjectURL(pngUrl);
+              showToast('Downloaded crisp 3200×1800 PNG for Canva Slide 5!');
+            },
+            'image/png',
+            1.0
+          );
+        };
+
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          showToast('PNG export failed — use Screenshot Mode or Download SVG.');
+        };
+
+        img.src = url;
+      }
+
+      function downloadSvg() {
+        const svgString = '<?xml version="1.0" encoding="UTF-8"?>\n' + serializeSvg();
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'swasth-vani-architecture-slide-16x9.svg';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded scalable vector SVG!');
+      }
+
+      function setScreenshotMode(enabled) {
+        document.body.classList.toggle('screenshot-mode', enabled);
+        if (enabled) {
+          document.body.classList.add('show-exit-hint');
+          clearTimeout(hintTimer);
+          hintTimer = setTimeout(() => {
+            document.body.classList.remove('show-exit-hint');
+          }, 2200);
+        }
+      }
+
+      downloadPngBtn.addEventListener('click', downloadPng);
+      downloadSvgBtn.addEventListener('click', downloadSvg);
+      screenshotModeBtn.addEventListener('click', () => setScreenshotMode(true));
+      exitShotBtn.addEventListener('click', () => setScreenshotMode(false));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('screenshot-mode')) {
+          setScreenshotMode(false);
+        }
+      });
+
+      document.addEventListener('mousemove', () => {
+        if (!document.body.classList.contains('screenshot-mode')) return;
+        document.body.classList.add('show-exit-hint');
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => {
+          document.body.classList.remove('show-exit-hint');
+        }, 1800);
+      });
+    })();
+  </script>
+</body>
+</html>

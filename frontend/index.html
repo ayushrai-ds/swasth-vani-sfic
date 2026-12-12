@@ -107,23 +107,32 @@
     <!-- TAB 1: Field Worker Screening Form -->
     <section id="panelScreening" class="tab-panel active" role="tabpanel" aria-labelledby="tabScreeningBtn">
       <div class="screening-grid">
-        <!-- Left Column: Screening Intake Form -->
+        <!-- Left Column: Multi-Test Screening Intake Form -->
         <div class="card form-card">
           <div class="card-header">
             <div>
               <h2 class="card-title" id="formTitle">Patient Screening Intake</h2>
-              <p class="card-subtitle" id="formSubtitle">Fast offline-ready field entry for ASHA &amp; ANM health workers</p>
+              <p class="card-subtitle" id="formSubtitle">Multi-parameter rural screening for ASHA &amp; ANM health workers</p>
             </div>
             <button type="button" id="clearFormBtn" class="btn btn-ghost btn-sm">
               <span id="clearFormLabel">Clear</span>
             </button>
           </div>
 
+          <!-- 1-Click Quick-Fill Clinical Presets for Fast Live Judging -->
+          <div class="preset-strip" aria-label="Quick screening presets">
+            <span class="preset-title" id="presetStripTitle">Quick Test Case:</span>
+            <button type="button" class="preset-pill" data-preset="normal" id="presetNormalBtn">Normal Checkup</button>
+            <button type="button" class="preset-pill danger" data-preset="malaria" id="presetMalariaBtn">Malaria + Hypoxia</button>
+            <button type="button" class="preset-pill danger" data-preset="anemia" id="presetAnemiaBtn">ANC Severe Anemia</button>
+            <button type="button" class="preset-pill warn" data-preset="diabetes" id="presetDiabetesBtn">High Glucose / BP</button>
+          </div>
+
           <form id="screeningForm" novalidate>
-            <!-- Section: Patient Details -->
+            <!-- Section 1: Patient Details -->
             <div class="form-section">
               <div class="section-label-row">
-                <h3 class="section-heading" id="patientDetailsHeading">Patient Details</h3>
+                <h3 class="section-heading" id="patientDetailsHeading">1. Patient Details</h3>
                 <span class="required-hint" id="requiredHint">* Required fields</span>
               </div>
 
@@ -183,16 +192,31 @@
 
               <div class="field-group">
                 <label class="field-label" for="patientVillage" id="labelVillage">Village / Ward *</label>
-                <input
-                  type="text"
-                  id="patientVillage"
-                  name="village"
-                  class="form-input"
-                  list="villageSuggestions"
-                  placeholder="e.g., Rampur, Ward 4"
-                  autocomplete="off"
-                  required
-                />
+                <div class="input-with-action">
+                  <input
+                    type="text"
+                    id="patientVillage"
+                    name="village"
+                    class="form-input"
+                    list="villageSuggestions"
+                    placeholder="e.g., Rampur, Ward 4"
+                    autocomplete="off"
+                    required
+                  />
+                  <button
+                    type="button"
+                    id="voiceVillageBtn"
+                    class="mic-btn"
+                    aria-label="Voice input for village or ward"
+                    title="Dictate village or ward"
+                  >
+                    <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                    </svg>
+                  </button>
+                </div>
                 <datalist id="villageSuggestions">
                   <option value="Rampur"></option>
                   <option value="Sundarpur"></option>
@@ -204,16 +228,19 @@
               </div>
             </div>
 
-            <!-- Section: Vitals -->
+            <!-- Section 2: Core Clinical Vitals -->
             <div class="form-section">
               <div class="section-label-row">
-                <h3 class="section-heading" id="vitalsHeading">Clinical Vitals</h3>
-                <span class="normal-ref" id="vitalsRefHint">Normal: 98.6°F • SpO2 ≥95% • 120/80</span>
+                <h3 class="section-heading" id="vitalsHeading">2. Core Clinical Vitals</h3>
+                <span class="normal-ref" id="vitalsRefHint">98.6°F • SpO2 ≥95% • 120/80 • 76 bpm</span>
               </div>
 
-              <div class="vitals-grid">
+              <div class="vitals-grid four-up">
                 <div class="vital-box">
-                  <label class="field-label" for="vitalTemp" id="labelTemp">Temperature (°F) *</label>
+                  <div class="vital-label-row">
+                    <label class="field-label" for="vitalTemp" id="labelTemp">Temp (°F) *</label>
+                    <span class="vital-status-tag" id="tempStatusTag">—</span>
+                  </div>
                   <div class="vital-input-wrap">
                     <input
                       type="number"
@@ -232,7 +259,10 @@
                 </div>
 
                 <div class="vital-box">
-                  <label class="field-label" for="vitalSpo2" id="labelSpo2">SpO2 (%) *</label>
+                  <div class="vital-label-row">
+                    <label class="field-label" for="vitalSpo2" id="labelSpo2">SpO2 (%) *</label>
+                    <span class="vital-status-tag" id="spo2StatusTag">—</span>
+                  </div>
                   <div class="vital-input-wrap">
                     <input
                       type="number"
@@ -250,7 +280,10 @@
                 </div>
 
                 <div class="vital-box">
-                  <label class="field-label" for="vitalBp" id="labelBp">Blood Pressure *</label>
+                  <div class="vital-label-row">
+                    <label class="field-label" for="vitalBp" id="labelBp">BP (mmHg) *</label>
+                    <span class="vital-status-tag" id="bpStatusTag">—</span>
+                  </div>
                   <div class="vital-input-wrap">
                     <input
                       type="text"
@@ -261,17 +294,146 @@
                       maxlength="15"
                       required
                     />
-                    <span class="unit-tag">mmHg</span>
+                    <span class="unit-tag">BP</span>
                   </div>
-                  <span class="vital-range" id="bpRangeHint">e.g. 120/80</span>
+                  <span class="vital-range" id="bpRangeHint">≥140/90 Mod • ≥180/120 High</span>
+                </div>
+
+                <div class="vital-box">
+                  <div class="vital-label-row">
+                    <label class="field-label" for="vitalPulse" id="labelPulse">Pulse (bpm)</label>
+                    <span class="vital-status-tag" id="pulseStatusTag">—</span>
+                  </div>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="vitalPulse"
+                      name="pulse_rate"
+                      class="form-input tabular-nums"
+                      min="25"
+                      max="240"
+                      placeholder="76"
+                    />
+                    <span class="unit-tag">bpm</span>
+                  </div>
+                  <span class="vital-range" id="pulseRangeHint">High ≥120 or ≤45</span>
                 </div>
               </div>
             </div>
 
-            <!-- Section: Tap-Based Symptom Chips -->
+            <!-- Section 3: Targeted Rural Screening Tests -->
             <div class="form-section">
               <div class="section-label-row">
-                <h3 class="section-heading" id="symptomsHeading">Observed Symptoms</h3>
+                <h3 class="section-heading" id="rapidTestsHeading">3. Targeted Rural Screening Tests</h3>
+                <span class="normal-ref" id="rapidTestsHint">Optional — fill any test performed in field</span>
+              </div>
+
+              <div class="tests-grid">
+                <!-- Test A: Blood Glucose (Glucometer) -->
+                <div class="test-card">
+                  <div class="test-card-head">
+                    <span class="test-card-title" id="testGlucoseTitle">Blood Glucose (Sugar)</span>
+                    <div class="mini-seg" role="group" aria-label="Glucose type">
+                      <button type="button" class="mini-seg-btn active" data-gtype="Random (RBS)" id="gTypeRbsBtn">RBS</button>
+                      <button type="button" class="mini-seg-btn" data-gtype="Fasting (FBS)" id="gTypeFbsBtn">FBS</button>
+                    </div>
+                  </div>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="testGlucose"
+                      name="blood_glucose"
+                      class="form-input tabular-nums"
+                      min="20"
+                      max="800"
+                      placeholder="e.g., 112"
+                    />
+                    <span class="unit-tag">mg/dL</span>
+                  </div>
+                  <span class="vital-range" id="glucoseRangeHint">High &lt;60 or ≥300 • Mod ≥200 RBS</span>
+                </div>
+
+                <!-- Test B: Hemoglobin / Anemia Screen -->
+                <div class="test-card">
+                  <div class="test-card-head">
+                    <span class="test-card-title" id="testAnemiaTitle">Anemia / Hemoglobin</span>
+                    <label class="inline-check-pill" for="testPallor">
+                      <input type="checkbox" id="testPallor" />
+                      <span id="labelPallor">Pallor Signs</span>
+                    </label>
+                  </div>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="testHb"
+                      name="hemoglobin"
+                      class="form-input tabular-nums"
+                      step="0.1"
+                      min="2"
+                      max="22"
+                      placeholder="e.g., 12.4"
+                    />
+                    <span class="unit-tag">g/dL</span>
+                  </div>
+                  <span class="vital-range" id="hbRangeHint">Severe &lt;7.0 g/dL • Mod &lt;11.0</span>
+                </div>
+
+                <!-- Test C: Vector-Borne Rapid Diagnostic Kits -->
+                <div class="test-card">
+                  <div class="test-card-head">
+                    <span class="test-card-title" id="testVectorTitle">Malaria &amp; Dengue RDT</span>
+                    <span class="test-sub-badge" id="rdtKitTag">Rapid Kit</span>
+                  </div>
+                  <div class="rdt-rows">
+                    <div class="rdt-row">
+                      <span class="rdt-name" id="labelMalariaRdt">Malaria</span>
+                      <div class="rdt-pills" data-rdt="malaria" role="group" aria-label="Malaria RDT result">
+                        <button type="button" class="rdt-pill active" data-val="Not Done">N/A</button>
+                        <button type="button" class="rdt-pill" data-val="Negative">Neg</button>
+                        <button type="button" class="rdt-pill pos" data-val="Positive">Pos</button>
+                      </div>
+                    </div>
+                    <div class="rdt-row">
+                      <span class="rdt-name" id="labelDengueRdt">Dengue</span>
+                      <div class="rdt-pills" data-rdt="dengue" role="group" aria-label="Dengue RDT result">
+                        <button type="button" class="rdt-pill active" data-val="Not Done">N/A</button>
+                        <button type="button" class="rdt-pill" data-val="Negative">Neg</button>
+                        <button type="button" class="rdt-pill pos" data-val="Positive">Pos</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Test D: Respiratory Rate & Maternal ANC -->
+                <div class="test-card">
+                  <div class="test-card-head">
+                    <span class="test-card-title" id="testRespAncTitle">Respiratory &amp; ANC</span>
+                    <label class="inline-check-pill anc" for="testPregnant">
+                      <input type="checkbox" id="testPregnant" />
+                      <span id="labelPregnant">Pregnant (ANC)</span>
+                    </label>
+                  </div>
+                  <div class="vital-input-wrap">
+                    <input
+                      type="number"
+                      id="testRespRate"
+                      name="resp_rate"
+                      class="form-input tabular-nums"
+                      min="6"
+                      max="70"
+                      placeholder="Resp rate e.g., 16"
+                    />
+                    <span class="unit-tag">/min</span>
+                  </div>
+                  <span class="vital-range" id="respRangeHint">High ≥28/min • ANC BP ≥140/90</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 4: Tap-Based Symptom Chips -->
+            <div class="form-section">
+              <div class="section-label-row">
+                <h3 class="section-heading" id="symptomsHeading">4. Observed Symptoms &amp; Danger Signs</h3>
                 <span class="normal-ref" id="symptomsHint">Tap all that apply</span>
               </div>
 
@@ -284,11 +446,11 @@
                   <span class="chip-check" aria-hidden="true"></span>
                   <span class="chip-label">Persistent Cough</span>
                 </button>
-                <button type="button" class="symptom-chip" data-symptom="Breathlessness" aria-pressed="false">
+                <button type="button" class="symptom-chip danger-chip" data-symptom="Breathlessness" aria-pressed="false">
                   <span class="chip-check" aria-hidden="true"></span>
                   <span class="chip-label">Breathlessness</span>
                 </button>
-                <button type="button" class="symptom-chip" data-symptom="Chest Pain" aria-pressed="false">
+                <button type="button" class="symptom-chip danger-chip" data-symptom="Chest Pain" aria-pressed="false">
                   <span class="chip-check" aria-hidden="true"></span>
                   <span class="chip-label">Chest Pain</span>
                 </button>
@@ -299,6 +461,18 @@
                 <button type="button" class="symptom-chip" data-symptom="Dizziness" aria-pressed="false">
                   <span class="chip-check" aria-hidden="true"></span>
                   <span class="chip-label">Dizziness</span>
+                </button>
+                <button type="button" class="symptom-chip danger-chip" data-symptom="Persistent Vomiting" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Persistent Vomiting</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Blurred Vision / Severe Headache" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Blurred Vision / Headache</span>
+                </button>
+                <button type="button" class="symptom-chip" data-symptom="Pedal Edema (Swelling)" aria-pressed="false">
+                  <span class="chip-check" aria-hidden="true"></span>
+                  <span class="chip-label">Pedal Edema (Swelling)</span>
                 </button>
               </div>
             </div>
@@ -335,22 +509,26 @@
                 <span id="triageLevelBadge" class="triage-level-text">NORMAL</span>
               </div>
               <p id="triageReasonText" class="triage-reason-text">
-                Enter vitals or tap symptoms to evaluate screening priority.
+                Enter vitals or tap screening tests to evaluate priority.
+              </p>
+              <div id="liveConditionFlags" class="live-flags-row hidden"></div>
+              <p id="triageGuidanceText" class="triage-guidance-text">
+                Routine preventive counseling &amp; standard home follow-up.
               </p>
             </div>
 
             <div class="rule-matrix">
               <div class="rule-row">
                 <span class="rule-dot high"></span>
-                <span class="rule-desc" id="ruleHighDesc"><strong>High Priority:</strong> Temp ≥ 101°F, SpO2 &lt; 94%, Chest Pain, or Breathlessness</span>
+                <span class="rule-desc" id="ruleHighDesc"><strong>High Priority:</strong> Temp ≥101°F, SpO2 &lt;94%, BP ≥180/120 or &lt;90 sys, Hb &lt;7.0, Glucose &lt;60/≥300, Malaria/Dengue RDT+, Resp ≥28, ANC danger signs</span>
               </div>
               <div class="rule-row">
                 <span class="rule-dot moderate"></span>
-                <span class="rule-desc" id="ruleModerateDesc"><strong>Moderate:</strong> Temp 99.5–100.9°F or Persistent Cough + Severe Fatigue</span>
+                <span class="rule-desc" id="ruleModerateDesc"><strong>Moderate:</strong> Temp 99.5–100.9°F, BP ≥140/90, Hb 7–10.9, RBS ≥200/FBS ≥126, Cough + Fatigue</span>
               </div>
               <div class="rule-row">
                 <span class="rule-dot normal"></span>
-                <span class="rule-desc" id="ruleNormalDesc"><strong>Normal:</strong> All screened vitals within standard range</span>
+                <span class="rule-desc" id="ruleNormalDesc"><strong>Normal:</strong> All screened vitals &amp; rapid tests within standard range</span>
               </div>
             </div>
 
@@ -369,7 +547,7 @@
             <div class="card-header compact">
               <div>
                 <h2 class="card-title" id="localQueueTitle">Recent Local Queue</h2>
-                <p class="card-subtitle" id="localQueueSubtitle">Stored safely in browser IndexedDB</p>
+                <p class="card-subtitle" id="localQueueSubtitle">Stored safely in IndexedDB • Tap any card to inspect</p>
               </div>
               <span id="localQueueCount" class="count-pill tabular-nums">0</span>
             </div>
@@ -387,7 +565,7 @@
       <div class="dashboard-header-bar">
         <div>
           <h2 class="dash-title">PHC Doctor Triage Dashboard</h2>
-          <p class="dash-subtitle">Primary Health Centre monitoring • Offline-resilient SQLite + IndexedDB view</p>
+          <p class="dash-subtitle">Primary Health Centre clinical review • Multi-test analytics &amp; offline-resilient SQLite sync</p>
         </div>
 
         <div class="dash-actions">
@@ -412,6 +590,15 @@
             <span>Reset</span>
           </button>
         </div>
+      </div>
+
+      <!-- Urgent Action Banner when High Priority cases await review -->
+      <div id="urgentReviewBanner" class="urgent-banner hidden" role="status">
+        <div class="urgent-banner-left">
+          <span class="urgent-dot" aria-hidden="true"></span>
+          <span id="urgentBannerText">0 High-Priority patients awaiting PHC Doctor review</span>
+        </div>
+        <button type="button" id="urgentFilterBtn" class="btn btn-sm btn-danger-soft">Review High Priority</button>
       </div>
 
       <!-- Bento KPI Grid -->
@@ -476,14 +663,14 @@
         </article>
       </div>
 
-      <!-- Analytics Bento Row -->
-      <div class="analytics-grid">
-        <!-- Offline Inline SVG Triage Breakdown Chart -->
+      <!-- Dual Analytics Bento Row (Offline Inline SVG Charts + Sync Health) -->
+      <div class="analytics-grid three-panel">
+        <!-- Chart 1: Offline Inline SVG Triage Breakdown -->
         <div class="card chart-card">
           <div class="card-header compact">
             <div>
               <h3 class="card-title">Triage Priority Breakdown</h3>
-              <p class="card-subtitle">Real-time inline SVG distribution (100% offline capable)</p>
+              <p class="card-subtitle">Inline SVG distribution (100% offline)</p>
             </div>
             <span class="rule-badge">Preliminary Triage</span>
           </div>
@@ -528,18 +715,32 @@
           </div>
         </div>
 
+        <!-- Chart 2: Offline Inline SVG Clinical Alerts & Condition Hotspot -->
+        <div class="card chart-card">
+          <div class="card-header compact">
+            <div>
+              <h3 class="card-title">Detected Screening Alerts</h3>
+              <p class="card-subtitle">Multi-test condition flags across villages</p>
+            </div>
+            <span class="rule-badge">SVG Analytics</span>
+          </div>
+          <div id="conditionSvgChart" class="condition-chart-wrap">
+            <!-- Rendered dynamically via pure inline SVG in app.js -->
+          </div>
+        </div>
+
         <!-- Sync & Screening Overview Card -->
         <div class="card sync-overview-card">
           <div class="card-header compact">
             <div>
-              <h3 class="card-title">PHC Sync &amp; Clinical Notes</h3>
-              <p class="card-subtitle">Idempotent deduplication via client UUIDs</p>
+              <h3 class="card-title">PHC Sync &amp; Audit Status</h3>
+              <p class="card-subtitle">Idempotent UUID deduplication</p>
             </div>
           </div>
 
           <div class="status-metrics-list">
             <div class="status-metric-row">
-              <span class="metric-key">Backend API Connection</span>
+              <span class="metric-key">Backend API</span>
               <span class="metric-val" id="dashApiStatus">Checking...</span>
             </div>
             <div class="status-metric-row">
@@ -547,12 +748,12 @@
               <span class="metric-val tabular-nums" id="dashLastSynced">Never</span>
             </div>
             <div class="status-metric-row">
-              <span class="metric-key">High-Priority Share</span>
-              <span class="metric-val tabular-nums" id="dashHighShare">0%</span>
+              <span class="metric-key">Reviewed / Referred</span>
+              <span class="metric-val tabular-nums" id="dashReviewedCount">0 / 0</span>
             </div>
             <div class="status-metric-row">
-              <span class="metric-key">Offline Storage Engine</span>
-              <span class="metric-val">IndexedDB + Service Worker</span>
+              <span class="metric-key">High-Priority Share</span>
+              <span class="metric-val tabular-nums" id="dashHighShare">0%</span>
             </div>
           </div>
 
@@ -582,7 +783,7 @@
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <input type="search" id="dashboardSearch" class="search-input" placeholder="Search patient name or village..." autocomplete="off" />
+            <input type="search" id="dashboardSearch" class="search-input" placeholder="Search patient, village, or test flag..." autocomplete="off" />
           </div>
         </div>
 
@@ -592,11 +793,11 @@
               <tr>
                 <th>Patient</th>
                 <th>Village / Ward</th>
-                <th>Vitals</th>
-                <th>Symptoms</th>
+                <th>Vitals &amp; Rapid Tests</th>
+                <th>Symptoms &amp; Flags</th>
                 <th>Triage Level</th>
-                <th>Sync Status</th>
-                <th>Screened At</th>
+                <th>PHC Review &amp; Sync</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody id="dashboardTableBody">
@@ -612,13 +813,35 @@
               <path d="M46 42v8M42 46h8" stroke="#0D9488" stroke-linecap="round" />
             </svg>
             <h3>No screening records match this view</h3>
-            <p>Submit a patient on the Field Screening tab or load 4 realistic rural demo cases to inspect triage analytics.</p>
-            <button type="button" id="emptyLoadDemoBtn" class="btn btn-outline">Load 4 Demo Cases</button>
+            <p>Submit a patient on the Field Screening tab or load realistic multi-test rural demo cases.</p>
+            <button type="button" id="emptyLoadDemoBtn" class="btn btn-outline">Load 5 Demo Cases</button>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <!-- Slide-Over Patient Clinical Detail & PHC Review Drawer -->
+  <div id="patientDrawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="patientDrawer" class="patient-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="drawerPatientName">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-eyebrow">Patient Screening Record</div>
+        <h2 id="drawerPatientName" class="drawer-title">—</h2>
+        <p id="drawerPatientMeta" class="drawer-sub">—</p>
+      </div>
+      <button type="button" id="closeDrawerBtn" class="btn btn-ghost btn-sm" aria-label="Close patient drawer">✕ Close</button>
+    </div>
+
+    <div class="drawer-body" id="drawerBodyContent">
+      <!-- Populated dynamically when a record is inspected -->
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" id="printSlipBtn" class="btn btn-outline">Print Screening Slip</button>
+      <button type="button" id="saveReviewBtn" class="btn btn-primary">Save PHC Review</button>
+    </div>
+  </aside>
 
   <!-- Floating Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>

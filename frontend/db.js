@@ -149,6 +149,8 @@
       const getAllReq = store.getAll();
       getAllReq.onsuccess = () => {
         const existingRecords = getAllReq.result || [];
+        const existingMap = new Map(existingRecords.map((item) => [item.record_id, item]));
+
         existingRecords.forEach((existing) => {
           // Remove stale synced cache entries if cleared on server, while always preserving pending local queue
           if (existing.sync_status === 'synced' && !serverIds.has(existing.record_id)) {
@@ -157,8 +159,13 @@
         });
 
         serverRecords.forEach((srv) => {
+          const prev = existingMap.get(srv.record_id);
+          const hasPendingReview = Boolean(prev && prev.review_pending);
           store.put({
             ...srv,
+            review_status: hasPendingReview ? prev.review_status : srv.review_status,
+            phc_note: hasPendingReview ? prev.phc_note : srv.phc_note,
+            review_pending: hasPendingReview,
             sync_status: 'synced'
           });
         });
@@ -182,12 +189,48 @@
     });
   }
 
+  async function getPendingReviewRecords() {
+    const all = await getAllRecords();
+    return all.filter((item) => item.sync_status === 'synced' && item.review_pending === true);
+  }
+
+  async function updateRecordReview(recordId, reviewStatus, phcNote, options = {}) {
+    const reviewPending = Boolean(options.reviewPending);
+    const db = await openDatabase();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      let updated = null;
+      const getReq = store.get(recordId);
+      getReq.onsuccess = () => {
+        const existing = getReq.result;
+        if (existing) {
+          existing.review_status = reviewStatus;
+          existing.phc_note = phcNote || '';
+          existing.review_pending = reviewPending;
+          store.put(existing);
+          updated = existing;
+        }
+      };
+      tx.oncomplete = () => {
+        db.close();
+        resolve(updated);
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error || new Error('Failed to update local review status.'));
+      };
+    });
+  }
+
   global.SwasthDB = {
     saveRecord,
     getAllRecords,
     getPendingRecords,
+    getPendingReviewRecords,
     markRecordsSynced,
     mergeSyncedRecords,
-    clearAllRecords
+    clearAllRecords,
+    updateRecordReview
   };
 })(window);

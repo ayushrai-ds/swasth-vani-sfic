@@ -3,7 +3,7 @@
  * Never caches backend API requests (/api/ or port 8000).
  */
 
-const CACHE_NAME = 'swasth-vani-shell-v2';
+const CACHE_NAME = 'swasth-vani-shell-v5';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -85,4 +85,16 @@ self.addEventListener('fetch', (event) => {
       return cached || networkFetch;
     })
   );
+});
+
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'swasth-vani-sync') {
+    event.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: 'SW_SYNC_TRIGGER' });
+        });
+      })
+    );
+  }
 });
