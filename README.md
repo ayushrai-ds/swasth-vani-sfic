@@ -8,6 +8,18 @@ Swasth-Vani empowers rural ASHA/ANM health workers to screen patients with **zer
 
 ---
 
+## Live Online Demo (Hosted Now)
+
+| Surface | Live URL | Notes |
+| --- | --- | --- |
+| **Google Sites (Public Showcase)** | https://sites.google.com/view/swasth-vani-sfic | Full-page live embed of the deployed FastAPI + PWA app |
+| **Full-Stack Cloud App (Render)** | https://swasth-vani-ete0.onrender.com/ | Single-origin FastAPI + SQLite + PWA ([API Health](https://swasth-vani-ete0.onrender.com/api/health) • [Swagger Docs](https://swasth-vani-ete0.onrender.com/docs)) |
+| **GitHub Pages PWA** | https://ayushrai-ds.github.io/swasth-vani-sfic/ | Static PWA automatically synced to the Render FastAPI backend |
+
+> **Note (Render Free Tier):** If idle for 15+ minutes, the Render backend wakes up on the first visit in ~20–35 seconds (Swasth-Vani queues entries safely in IndexedDB and auto-syncs via its 4-second watchdog once awake).
+
+---
+
 ## Screening Protocols & Clinical Guardrails
 
 - **Core Clinical Vitals:** Temperature (°F), SpO2 (%), Blood Pressure (systolic/diastolic crisis & hypotension checks), and Pulse Rate (bpm).
@@ -29,17 +41,25 @@ Swasth-Vani empowers rural ASHA/ANM health workers to screen patients with **zer
 
 ```text
 swasth-vani/
+├── .github/workflows/
+│   └── deploy-pages.yml     # GitHub Actions auto-deploy for GitHub Pages
 ├── backend/
-│   ├── main.py              # FastAPI server + SQLite idempotent sync API
+│   ├── main.py              # FastAPI server + SQLite idempotent sync API + static SPA host
 │   └── requirements.txt     # Python dependencies (fastapi, uvicorn, pydantic)
 ├── frontend/
-│   ├── index.html           # App shell (Header + Tab 1 Screening + Tab 2 Dashboard)
+│   ├── index.html           # App shell (Header + Tab 1 Screening + Tab 2 Dashboard + Drawer)
 │   ├── style.css            # Medical-Tech UI design system
 │   ├── db.js                # IndexedDB persistence layer
-│   ├── app.js               # Bilingual EN/HI, Voice input, Rule Triage, Sync, SVG Charts
-│   ├── sw.js                # Offline-first Service Worker asset cache
+│   ├── app.js               # Bilingual EN/HI, Voice input, Rule Triage, Auto-Sync, SVG Charts
+│   ├── sw.js                # Offline-first Service Worker asset cache (v7)
 │   ├── manifest.json        # PWA install manifest
 │   └── icon.svg             # Local vector PWA icon
+├── presentation/
+│   ├── architecture_slide.html      # Interactive 16:9 v2.0 architecture diagram
+│   ├── Swasth-Vani-SFIC-Pitch.pdf   # Redesigned 11-slide Canva pitch deck (PDF)
+│   └── Swasth-Vani-SFIC-Pitch.pptx  # Redesigned 11-slide Canva pitch deck (PPTX)
+├── Dockerfile               # Single-origin container deployment
+├── render.yaml              # Render Blueprint configuration
 └── README.md
 ```
 
@@ -85,10 +105,10 @@ Open in Chrome / Edge:
 
 ## Online Cloud & Google Sites Deployment
 
-Swasth-Vani supports **single-origin full-stack cloud hosting** (FastAPI serves both the API and `frontend/` PWA cleanly) so it can be embedded directly into **Google Sites**:
+Swasth-Vani supports **single-origin full-stack cloud hosting** (FastAPI serves both the API and `frontend/` PWA cleanly) and is deployed live:
 
-1. **Full Real-Time Stack (Render / Docker):** Deploy this repository using [`render.yaml`](render.yaml) or [`Dockerfile`](Dockerfile). Opening your live HTTPS URL (or embedding it via **Google Sites → Pages → Full page embed**) runs the complete PWA + live FastAPI + SQLite database on one origin.
-2. **GitHub Pages Static PWA:** [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes `frontend/` automatically on push to `main`. Pass `?api=https://your-fastapi-url` (or click the **PHC Server Offline** pill) to link it to any cloud FastAPI instance.
+1. **Full Real-Time Stack (Render / Docker):** Deployed at https://swasth-vani-ete0.onrender.com/ via [`render.yaml`](render.yaml) (also portable via [`Dockerfile`](Dockerfile)) and embedded full-page on Google Sites at https://sites.google.com/view/swasth-vani-sfic.
+2. **GitHub Pages Static PWA:** [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes `frontend/` automatically to https://ayushrai-ds.github.io/swasth-vani-sfic/ on every push to `main`, automatically routing sync calls to the Render FastAPI backend (or any custom `?api=https://...` instance).
 
 ---
 
