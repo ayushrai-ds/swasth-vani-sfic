@@ -3,7 +3,7 @@
  * Never caches backend API requests (/api/ or port 8000).
  */
 
-const CACHE_NAME = 'swasth-vani-shell-v6';
+const CACHE_NAME = 'swasth-vani-shell-v7';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',

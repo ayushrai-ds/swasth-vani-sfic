@@ -54,6 +54,10 @@
       return `${API_PROTOCOL}//${PRIMARY_API_HOST}:8000`;
     }
 
+    if (PRIMARY_API_HOST.endsWith('.github.io')) {
+      return 'https://swasth-vani-ete0.onrender.com';
+    }
+
     // Single-origin FastAPI / Cloud deployment (same host serves frontend + /api/*)
     return '';
   }
