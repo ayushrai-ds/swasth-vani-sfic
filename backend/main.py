@@ -9,6 +9,7 @@ across vitals, blood glucose, anemia, vector-borne RDTs, and maternal flags
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 from contextlib import asynccontextmanager, contextmanager
@@ -18,10 +19,13 @@ from typing import Iterator, Literal
 
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "swasth_vani.db"
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+DB_PATH = Path(os.environ.get("SWASTH_DB_PATH") or (BASE_DIR / "swasth_vani.db"))
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 TriageLevel = Literal["HIGH PRIORITY", "MODERATE", "NORMAL"]
 ReviewStatus = Literal["Pending Review", "Reviewed", "Referred to CHC"]
@@ -351,9 +355,9 @@ app.add_middleware(
 )
 
 
-@app.get("/")
+@app.get("/api")
 def root() -> dict[str, str]:
-    """Root info endpoint for quick browser verification."""
+    """API info endpoint for quick service verification."""
     return {
         "service": "Swasth-Vani Offline-First Sync API",
         "version": "2.0.0",
@@ -616,3 +620,8 @@ def reset_records() -> dict[str, object]:
         deleted = cursor.rowcount
         conn.commit()
     return {"status": "ok", "deleted": deleted}
+
+
+if FRONTEND_DIR.is_dir():
+    # Mount the PWA static frontend at root after all /api/* routes for single-origin cloud hosting
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

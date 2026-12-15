@@ -83,6 +83,15 @@ Open in Chrome / Edge:
 
 ---
 
+## Online Cloud & Google Sites Deployment
+
+Swasth-Vani supports **single-origin full-stack cloud hosting** (FastAPI serves both the API and `frontend/` PWA cleanly) so it can be embedded directly into **Google Sites**:
+
+1. **Full Real-Time Stack (Render / Docker):** Deploy this repository using [`render.yaml`](render.yaml) or [`Dockerfile`](Dockerfile). Opening your live HTTPS URL (or embedding it via **Google Sites → Pages → Full page embed**) runs the complete PWA + live FastAPI + SQLite database on one origin.
+2. **GitHub Pages Static PWA:** [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) publishes `frontend/` automatically on push to `main`. Pass `?api=https://your-fastapi-url` (or click the **PHC Server Offline** pill) to link it to any cloud FastAPI instance.
+
+---
+
 ## Pre-Presentation Clean Reset
 
 Before walking on stage, clear any rehearsal test records from SQLite and browser IndexedDB:
@@ -110,5 +119,5 @@ Before walking on stage, clear any rehearsal test records from SQLite and browse
    - Within a second, toast **"Auto-Synced 1 Record!"** fires, `1 Pending` drops to `0 Pending`, and the amber badge flips to green **`✓ Synced`**.
 4. **0:40–0:60 | PHC Doctor Triage Dashboard & CSV Export:**
    - Switch to **PHC Doctor Triage Dashboard**.
-   - Click **Load Demo Data** to populate 4 realistic Indian rural cases -> Bento KPI cards, the offline **inline SVG Donut Chart**, and filterable table update immediately.
+   - Click **Load Demo Data** to populate 5 realistic Indian rural cases -> Bento KPI cards, the offline **inline SVG Donut Chart**, Detected Screening Alerts bars, and filterable table update immediately.
    - Filter by **High Priority** to show urgent triage isolation, then click **Export CSV Report** to download the PHC-ready spreadsheet.

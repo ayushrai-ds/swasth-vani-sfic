@@ -10,9 +10,55 @@
 
   const PRIMARY_API_HOST = window.location.hostname || '127.0.0.1';
   const API_PROTOCOL = window.location.protocol === 'https:' ? 'https:' : 'http:';
-  let resolvedApiBase = window.location.protocol.startsWith('http')
-    ? `${API_PROTOCOL}//${PRIMARY_API_HOST}:8000`
-    : 'http://127.0.0.1:8000';
+  const IS_LOCAL_HOST =
+    PRIMARY_API_HOST === '127.0.0.1' ||
+    PRIMARY_API_HOST === 'localhost' ||
+    PRIMARY_API_HOST === '::1';
+
+  function safeStorageGet(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function safeStorageSet(key, val) {
+    try {
+      window.localStorage.setItem(key, val);
+    } catch (_) {}
+  }
+
+  function normalizeApiBase(raw) {
+    return String(raw || '').trim().replace(/\/+$/, '');
+  }
+
+  function detectInitialApiBase() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = normalizeApiBase(params.get('api'));
+      if (fromQuery) {
+        safeStorageSet('swasth_api_base', fromQuery);
+        return fromQuery;
+      }
+    } catch (_) {}
+
+    const fromStorage = normalizeApiBase(safeStorageGet('swasth_api_base'));
+    if (fromStorage) return fromStorage;
+
+    if (!window.location.protocol.startsWith('http')) {
+      return 'http://127.0.0.1:8000';
+    }
+
+    if (IS_LOCAL_HOST && window.location.port !== '8000') {
+      return `${API_PROTOCOL}//${PRIMARY_API_HOST}:8000`;
+    }
+
+    // Single-origin FastAPI / Cloud deployment (same host serves frontend + /api/*)
+    return '';
+  }
+
+  let resolvedApiBase = detectInitialApiBase();
 
   const DONUT_RADIUS = 68;
   const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
@@ -942,18 +988,19 @@
   }
 
   // ==================== DATA LOADING & SYNC ENGINE ====================
-  async function apiFetch(path, options = {}, timeoutMs = 4500) {
+  async function apiFetch(path, options = {}, timeoutMs = null) {
+    const effectiveTimeout = timeoutMs ?? (IS_LOCAL_HOST ? 4500 : 15000);
     const candidates = [resolvedApiBase];
-    if (resolvedApiBase.includes('://localhost:')) {
+    if (resolvedApiBase && resolvedApiBase.includes('://localhost:')) {
       candidates.push(resolvedApiBase.replace('://localhost:', '://127.0.0.1:'));
-    } else if (resolvedApiBase.includes('://127.0.0.1:')) {
+    } else if (resolvedApiBase && resolvedApiBase.includes('://127.0.0.1:')) {
       candidates.push(resolvedApiBase.replace('://127.0.0.1:', '://localhost:'));
     }
 
     let lastErr = null;
     for (const base of candidates) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), effectiveTimeout);
       try {
         const resp = await fetch(`${base}${path}`, {
           cache: 'no-store',
@@ -2319,6 +2366,19 @@
     });
 
     dom.syncNowBtn.addEventListener('click', () => syncPendingRecords({ auto: false, silent: false }));
+
+    dom.networkStatusPill.addEventListener('click', () => {
+      if (!isEffectivelyOnline() || state.backendReachable === true) return;
+      const entered = window.prompt(
+        'Enter your live PHC FastAPI Server URL (leave blank to reset to default):',
+        resolvedApiBase
+      );
+      if (entered === null) return;
+      const clean = normalizeApiBase(entered);
+      safeStorageSet('swasth_api_base', clean);
+      resolvedApiBase = clean || detectInitialApiBase();
+      checkHealthAndAutoSync();
+    });
 
     // Presets
     document.querySelectorAll('.preset-pill').forEach((btn) => {
